@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jingle Bingo</title>
+<meta name="claude:search" content="A Christmas-themed bingo game for phones. Players get their own festive bingo card and tap squares to mark them with holiday animations. A caller mode draws random B-I-N-G-O numbers and checks winning cards.">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;font-family:Nunito,system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#1d4a6b,#0b1d33 60%,#071222);padding:12px 10px 40px;text-align:center;overflow-x:hidden}
+h1{font-family:'Mountains of Christmas',Georgia,serif;font-size:clamp(34px,11vw,56px);color:#ffe08a;text-shadow:0 3px 0 #8d1420,0 0 18px #ffcf4a66}
+.lights{display:flex;justify-content:space-around;max-width:460px;margin:2px auto 10px}
+.lights i{width:10px;height:14px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 10px currentColor;color:#ff5a5a;animation:tw 1.2s infinite alternate}
+.lights i:nth-child(3n+2){background:#59e07a;color:#59e07a;animation-delay:.4s}
+.lights i:nth-child(3n){background:#ffd54a;color:#ffd54a;animation-delay:.8s}
+@keyframes tw{to{opacity:.3;box-shadow:none}}
+.view{max-width:460px;margin:0 auto}
+.card{background:#b3202e;border:4px solid #ffd978;border-radius:20px;padding:8px;box-shadow:0 12px 30px #0008}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.head{font-family:'Mountains of Christmas',Georgia,serif;font-weight:700;font-size:34px;color:#fff}
+.cell{position:relative;aspect-ratio:1;border:0;border-radius:11px;background:#fffaf0;color:#16402b;font:900 clamp(20px,7vw,30px) Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.cell:nth-child(even){background:#f1f7ea}
+.cell .stamp{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(34px,12vw,54px);pointer-events:none}
+.cell.on{background:#1f7a4a;color:#fff}
+.cell.on .stamp{animation:pop .55s cubic-bezier(.2,1.8,.4,1)}
+.cell.on b{position:absolute;right:4px;bottom:1px;font-size:13px;text-shadow:0 1px 3px #000;z-index:2}
+.cell.win{animation:glow .6s infinite alternate}
+@keyframes pop{0%{transform:translateY(-60px) scale(2.2) rotate(-40deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes glow{to{background:#f4b400;box-shadow:0 0 16px #ffe27a}}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-5px) rotate(-.6deg)}75%{transform:translateX(5px) rotate(.6deg)}}
+button.btn{font:900 16px Nunito,system-ui,sans-serif;border:0;border-radius:999px;padding:12px 18px;background:#ffd978;color:#5a1017;cursor:pointer;box-shadow:0 4px 0 #a97f22}
+button.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f22}
+button.quiet{background:#ffffff1f;color:#fff;box-shadow:none}
+.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+p.note{opacity:.85;font-size:14px;margin:10px 0}
+.ball{width:190px;height:190px;margin:26px auto 14px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#ff8a8a,#c4182b 55%,#6e0913);display:flex;flex-direction:column;justify-content:center;position:relative;box-shadow:0 14px 30px #0009}
+.ball:before{content:"";position:absolute;top:-18px;left:74px;width:42px;height:24px;border-radius:6px;background:linear-gradient(90deg,#b88a22,#ffe9a0,#b88a22)}
+.ball small{font-size:40px;font-weight:900;line-height:1;color:#ffe08a}
+.ball strong{font-size:76px;line-height:1}
+.ball.roll{animation:roll .7s}
+@keyframes roll{0%{transform:rotate(0) scale(.4)}70%{transform:rotate(380deg) scale(1.1)}100%{transform:rotate(360deg)}}
+.board{display:grid;grid-template-columns:24px repeat(15,minmax(0,1fr));gap:2px;margin-top:16px;font-size:clamp(9px,2.6vw,13px);align-items:center}
+.board span{padding:5px 0;border-radius:4px;background:#ffffff14;color:#ffffff66}
+.board span.l{background:none;color:#ffe08a;font-size:16px;font-weight:900}
+.board span.on{background:#ffd978;color:#5a1017}
+input{font:900 22px Nunito,system-ui,sans-serif;width:130px;text-align:center;border-radius:12px;border:3px solid #ffd978;padding:8px}
+.panel{background:#ffffff12;border-radius:16px;padding:14px;margin-top:18px}
+.qr svg{width:220px;max-width:100%;border-radius:12px;margin-top:10px}
+.mini{display:grid;grid-template-columns:repeat(5,40px);gap:3px;justify-content:center;margin-top:10px}
+.mini span{padding:8px 0;border-radius:6px;background:#fffaf0;color:#16402b;font-weight:900}
+.mini span.on{background:#1f7a4a;color:#fff}
+.mini span.win{background:#f4b400;color:#000}
+.fx{position:fixed;pointer-events:none;z-index:20;left:0;top:0}
+#win{position:fixed;inset:0;z-index:10;background:#061426d9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
+#win h2{font-family:'Mountains of Christmas',Georgia,serif;font-size:74px;color:#ffe08a;animation:pop .8s}
+#win .sleigh{font-size:46px;white-space:nowrap;animation:fly 3.5s linear infinite}
+@keyframes fly{from{transform:translate(70vw,30px)}to{transform:translate(-70vw,-40px)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.lights i,.ball.roll,.shake{animation:none}}
+</style>
+</head>
+<body>
+<h1>Jingle Bingo</h1>
+<div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<main class="view" id="player">
+  <div class="card" id="card">
+    <div class="grid"><div class="head">B</div><div class="head">I</div><div class="head">N</div><div class="head">G</div><div class="head">O</div></div>
+    <div class="grid" id="cells"></div>
+  </div>
+  <p class="note">Card <strong id="cardNo"></strong> · Tap a number when it's called. Tap again to undo.</p>
+  <div class="bar">
+    <button class="btn" id="newCard">New card</button>
+    <button class="btn quiet" id="sound"></button>
+    <button class="btn quiet" id="toCaller">I'm the caller 🎅</button>
+  </div>
+</main>
+
+<main class="view" id="caller" hidden>
+  <div class="ball" id="ball"><small id="letter"></small><strong id="num">🎄</strong></div>
+  <p class="note" id="status"></p>
+  <div class="bar">
+    <button class="btn" id="draw">Draw next number</button>
+    <button class="btn quiet" id="undo">Undo</button>
+    <button class="btn quiet" id="voice"></button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="panel">
+    <p>Someone yelled BINGO? Type their card number:</p>
+    <div class="bar"><input id="check" inputmode="numeric" maxlength="4" aria-label="Card number"><button class="btn" id="checkBtn">Check</button></div>
+    <div id="result"></div>
+  </div>
+  <details class="panel qr"><summary>📱 Show the QR code to join</summary><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 39 39" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h39v39H0z"/><path stroke="#000000" d="M3 3.5h7m5 0h1m1 0h1m3 0h4m1 0h1m2 0h7M3 4.5h1m5 0h1m3 0h1m4 0h1m2 0h1m5 0h1m1 0h1m5 0h1M3 5.5h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m3 0h3m3 0h1m1 0h3m1 0h1M3 6.5h1m1 0h3m1 0h1m1 0h5m5 0h1m3 0h1m1 0h1m1 0h1m1 0h3m1 0h1M3 7.5h1m1 0h3m1 0h1m1 0h3m3 0h4m2 0h3m3 0h1m1 0h3m1 0h1M3 8.5h1m5 0h1m1 0h1m1 0h2m1 0h1m4 0h2m1 0h2m3 0h1m5 0h1M3 9.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M11 10.5h1m7 0h1m2 0h5M3 11.5h1m1 0h5m5 0h1m1 0h1m2 0h1m1 0h2m3 0h1m1 0h5M3 12.5h3m2 0h1m1 0h1m3 0h3m2 0h5m2 0h1m2 0h2m1 0h3M4 13.5h1m1 0h1m1 0h6m1 0h6m3 0h1m4 0h1m1 0h1m1 0h2M4 14.5h1m8 0h2m1 0h1m1 0h1m1 0h3m1 0h2m3 0h1m1 0h4M3 15.5h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h3m3 0h1m3 0h2m3 0h1m1 0h2M4 16.5h2m1 0h2m2 0h1m3 0h2m1 0h1m2 0h1m3 0h1m2 0h2m4 0h2M3 17.5h1m1 0h2m2 0h1m1 0h4m2 0h4m2 0h1m1 0h1m1 0h3m1 0h1m2 0h1M3 18.5h3m7 0h3m1 0h2m2 0h1m2 0h1m1 0h1m1 0h2m2 0h2M3 19.5h1m3 0h3m1 0h2m2 0h2m1 0h3m2 0h1m1 0h1m2 0h1m1 0h4m1 0h1M5 20.5h1m1 0h1m2 0h3m2 0h1m1 0h1m3 0h4m1 0h1m2 0h2m1 0h2m1 0h1M4 21.5h2m2 0h3m1 0h3m1 0h1m1 0h2m1 0h1m1 0h3m2 0h1m1 0h2m1 0h2M3 22.5h1m6 0h2m4 0h2m1 0h1m4 0h2m1 0h8M6 23.5h1m1 0h2m1 0h1m1 0h4m4 0h1m3 0h1m1 0h1m2 0h1m1 0h1M3 24.5h1m1 0h3m3 0h1m2 0h1m3 0h2m3 0h4m1 0h2m2 0h2m1 0h1M3 25.5h1m1 0h2m1 0h2m4 0h2m5 0h2m1 0h1m5 0h3m1 0h1M3 26.5h1m2 0h3m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m2 0h4m1 0h3m1 0h4M3 27.5h1m1 0h3m1 0h4m4 0h1m2 0h1m1 0h1m2 0h1m1 0h6M11 28.5h1m2 0h4m2 0h5m2 0h1m3 0h1m1 0h2M3 29.5h7m2 0h4m2 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h2M3 30.5h1m5 0h1m1 0h3m1 0h1m1 0h8m1 0h2m3 0h5M3 31.5h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h2m2 0h1m2 0h1m1 0h6m2 0h1M3 32.5h1m1 0h3m1 0h1m1 0h2m1 0h3m1 0h1m2 0h1m5 0h2m2 0h1m2 0h2M3 33.5h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h5m2 0h1m1 0h1m2 0h2m2 0h1M3 34.5h1m5 0h1m2 0h1m3 0h3m5 0h2m1 0h1m1 0h1m1 0h3M3 35.5h7m1 0h2m2 0h2m1 0h3m1 0h1m3 0h2m2 0h1m2 0h2"/></svg>
+</details>
+  <div class="bar">
+    <button class="btn quiet" id="reset">New game</button>
+    <button class="btn quiet" id="toPlayer">Back to my card</button>
+  </div>
+</main>
+
+<div id="win" hidden>
+  <div class="sleigh">🦌🦌🦌🛷🎅🎁</div>
+  <h2>BINGO!</h2>
+  <p>Shout it out! Show the caller card <strong id="winNo"></strong>.</p>
+  <button class="btn" id="closeWin">Back to my card</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), L='BINGO';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const newId=()=>1000+Math.floor(Math.random()*9000);
+
+/* A card is rebuilt from its number alone, so the caller can check any card. */
+function deal(seed){
+  let a=seed*2654435761>>>0;
+  const rnd=()=>{a=a+0x6D2B79F5>>>0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+  const cols=[0,1,2,3,4].map(c=>{const p=Array.from({length:15},(_,i)=>c*15+i+1);
+    return Array.from({length:5},()=>p.splice(Math.floor(rnd()*p.length),1)[0])});
+  return Array.from({length:25},(_,i)=>i===12?0:cols[i%5][Math.floor(i/5)]);
+}
+const LINES=[];
+for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j));LINES.push([0,1,2,3,4].map(j=>j*5+i))}
+LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+const winners=has=>LINES.filter(l=>l.every(has));
+
+/* sound */
+let soundOn=load('jb-sound',true), ac;
+function tone(f,t,d=.18){
+  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;
+  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+  o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d);
+}
+function play(notes){
+  if(!soundOn)return;
+  try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();notes.forEach(([f,t,d])=>tone(f,t,d))}catch{}
+}
+const chime=()=>play([[1319,0],[1760,.09,.3]]);
+const jingle=()=>{const E=659,G=784,C=523,D=587;
+  play([E,E,E,0,E,E,E,0,E,G,C,D,E].map((f,i)=>[f,i*.17,.22]).filter(n=>n[0]))};
+
+/* particles */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function burst(x,y,chars,n,spread){
+  if(calm)return;
+  for(let i=0;i<n;i++){
+    const e=document.createElement('span');e.className='fx';e.textContent=chars[i%chars.length];
+    e.style.fontSize=14+Math.random()*22+'px';document.body.append(e);
+    const a=Math.random()*Math.PI*2,r=spread*(.3+Math.random());
+    e.animate([{transform:`translate(${x}px,${y}px) scale(.3)`,opacity:1},
+      {transform:`translate(${x+Math.cos(a)*r}px,${y+Math.sin(a)*r-40}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.6},
+      {transform:`translate(${x+Math.cos(a)*r}px,${y+Math.sin(a)*r+90}px) rotate(${Math.random()*540}deg)`,opacity:0}],
+      {duration:800+Math.random()*900,easing:'ease-out'}).onfinish=()=>e.remove();
+  }
+}
+function snow(){
+  if(calm||document.hidden)return;
+  const e=document.createElement('span'),x=Math.random()*innerWidth;e.className='fx';e.textContent='❄';
+  e.style.cssText=`font-size:${8+Math.random()*14}px;opacity:.55;z-index:0`;document.body.append(e);
+  e.animate([{transform:`translate(${x}px,-30px)`},{transform:`translate(${x+Math.random()*120-60}px,${innerHeight+30}px) rotate(360deg)`}],
+    {duration:7000+Math.random()*7000}).onfinish=()=>e.remove();
+}
+setInterval(snow,350);
+
+/* player */
+const STAMPS=[['🎄',['✨','🎄','⭐']],['🎅',['🎁','🎅','🍪']],['⛄',['❄️','⛄','❄️']],['🎁',['🎀','🎁','✨']],['🔔',['🎵','🔔','🎶']],['🦌',['🥕','🦌','✨']],['⭐',['🌟','✨','⭐']],['🍬',['🍭','🍬','🍫']]];
+let game=load('jb-card',null)||{id:newId(),marks:{},seen:[]};
+function render(){
+  const nums=deal(game.id),on=i=>i===12||i in game.marks,lit=new Set(winners(on).flat());
+  $('cardNo').textContent=$('winNo').textContent=game.id;
+  [...$('cells').children].forEach((c,i)=>{
+    const m=on(i);c.className='cell'+(m?' on':'')+(lit.has(i)?' win':'');c.setAttribute('aria-pressed',m);
+    const s=i===12?'🌟':m?STAMPS[game.marks[i]][0]:'';
+    const html=(s?`<span class="stamp">${s}</span>`:'')+(i===12?'<b>FREE</b>':m?`<b>${nums[i]}</b>`:nums[i]);
+    if(c.dataset.h!==html){c.innerHTML=html;c.dataset.h=html}
+  });
+}
+function tap(i){
+  if(i===12){const r=$('cells').children[12].getBoundingClientRect();chime();burst(r.x+r.width/2,r.y+r.height/2,['🌟','✨'],14,90);return}
+  if(i in game.marks)delete game.marks[i];
+  else{
+    const k=Math.floor(Math.random()*STAMPS.length);game.marks[i]=k;
+    const r=$('cells').children[i].getBoundingClientRect();
+    burst(r.x+r.width/2,r.y+r.height/2,STAMPS[k][1],16,100);chime();
+    navigator.vibrate?.(30);
+    $('card').classList.remove('shake');void $('card').offsetWidth;$('card').classList.add('shake');
+  }
+  const lines=winners(j=>j===12||j in game.marks).map(String);
+  const fresh=lines.some(l=>!game.seen.includes(l));game.seen=lines;
+  save('jb-card',game);render();
+  if(fresh)celebrate();
+}
+let party;
+function celebrate(){
+  $('win').hidden=false;jingle();
+  const boom=()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.15+Math.random()*.5),['🎉','❄️','🎄','⭐','🎁','🔴','🟢'],28,170);
+  boom();clearInterval(party);party=setInterval(boom,600);
+}
+$('closeWin').onclick=()=>{$('win').hidden=true;clearInterval(party)};
+for(let i=0;i<25;i++){const b=document.createElement('button');b.className='cell';b.onclick=()=>tap(i);$('cells').append(b)}
+
+/* two-tap confirm, since pages cannot use confirm() */
+function sure(btn,fn){
+  const label=btn.textContent;let t;
+  btn.onclick=()=>{
+    if(btn.dataset.arm){clearTimeout(t);delete btn.dataset.arm;btn.textContent=label;fn();return}
+    btn.dataset.arm=1;btn.textContent='Tap again to confirm';
+    t=setTimeout(()=>{delete btn.dataset.arm;btn.textContent=label},3000);
+  };
+}
+sure($('newCard'),()=>{game={id:newId(),marks:{},seen:[]};save('jb-card',game);render()});
+
+/* caller */
+let called=load('jb-called',[]), voiceOn=load('jb-voice',false), busy=false;
+const letter=n=>L[Math.floor((n-1)/15)];
+for(let r=0;r<5;r++){
+  $('board').insertAdjacentHTML('beforeend',`<span class="l">${L[r]}</span>`+Array.from({length:15},(_,i)=>`<span data-n="${r*15+i+1}">${r*15+i+1}</span>`).join(''));
+}
+function renderCaller(){
+  const last=called.at(-1);
+  $('letter').textContent=last?letter(last):'';$('num').textContent=last||'🎄';
+  const prev=called.slice(-6,-1).reverse().map(n=>letter(n)+n).join(' · ');
+  $('status').textContent=called.length?`${called.length} of 75 called`+(prev?` · before this: ${prev}`:''):'Ready when you are!';
+  $('board').querySelectorAll('[data-n]').forEach(e=>e.classList.toggle('on',called.includes(+e.dataset.n)));
+  $('draw').disabled=called.length===75;
+  $('voice').textContent=voiceOn?'🗣️ Read aloud: on':'🗣️ Read aloud: off';
+}
+$('draw').onclick=()=>{
+  if(busy||called.length===75)return;busy=true;setTimeout(()=>busy=false,900);
+  const left=Array.from({length:75},(_,i)=>i+1).filter(n=>!called.includes(n));
+  const n=left[Math.floor(Math.random()*left.length)];
+  called.push(n);save('jb-called',called);renderCaller();$('result').textContent='';
+  $('ball').classList.remove('roll');void $('ball').offsetWidth;$('ball').classList.add('roll');
+  play([[880,0],[1109,.1],[1319,.2,.35]]);
+  if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(`${letter(n)}. ${n}.`))}
+};
+$('undo').onclick=()=>{called.pop();save('jb-called',called);renderCaller();$('result').textContent=''};
+$('voice').onclick=()=>{voiceOn=!voiceOn;save('jb-voice',voiceOn);renderCaller()};
+sure($('reset'),()=>{called=[];save('jb-called',called);renderCaller();$('result').textContent=''});
+$('checkBtn').onclick=()=>{
+  const id=+$('check').value;
+  if(!(id>=1000&&id<=9999)){$('result').textContent='Card numbers have 4 digits.';return}
+  const nums=deal(id),has=i=>i===12||called.includes(nums[i]),lit=new Set(winners(has).flat());
+  $('result').innerHTML=`<h3 style="margin-top:10px">${lit.size?'✅ Real BINGO!':'❌ Not a bingo yet'}</h3><div class="mini">`+
+    nums.map((n,i)=>`<span class="${lit.has(i)?'win':has(i)?'on':''}">${n||'★'}</span>`).join('')+'</div>';
+  if(lit.size){jingle();burst(innerWidth/2,innerHeight/2,['🎉','🎄','⭐'],40,200)}
+};
+
+function show(caller){$('caller').hidden=!caller;$('player').hidden=caller;save('jb-mode',caller);scrollTo(0,0)}
+$('toCaller').onclick=()=>show(true);$('toPlayer').onclick=()=>show(false);
+const soundLabel=()=>$('sound').textContent=soundOn?'🔔 Sound on':'🔕 Sound off';
+$('sound').onclick=()=>{soundOn=!soundOn;save('jb-sound',soundOn);soundLabel();chime()};
+
+save('jb-card',game);render();renderCaller();soundLabel();show(load('jb-mode',false));
+</script>
+</body>
+</html>
